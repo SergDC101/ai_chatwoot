@@ -4,6 +4,8 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
+from src.auth.manager import get_current_user
+from src.auth.models import User
 from src.database import get_db
 from src.permission.manager import add_chatwoot_token, add_workstation_token, assign_sources_to_token, \
     get_chatwoot_token, delete_sources_to_token, get_workstation_token, delete_chatwoot_token, delete_workstation_token
@@ -15,7 +17,8 @@ router = APIRouter()
 @router.get("/chatwoot/", tags=["Chatwoot"])
 def get_chatwoot(
         token_value: str = Query(None),
-        db: Session = Depends(get_db)
+        db: Session = Depends(get_db),
+        current_user: User = Depends(get_current_user)
 ) -> List[TokenSourcesNameResponse]:
     return get_chatwoot_token(db, token_value)
 
@@ -25,7 +28,8 @@ def add_chatwoot(
         token_value: str,
         inbox_id: int,
         inbox_name: str,
-        db: Session = Depends(get_db)
+        db: Session = Depends(get_db),
+        current_user: User = Depends(get_current_user)
 ) -> TokenResponse:
     return add_chatwoot_token(db, token_value, inbox_id, inbox_name)
 
@@ -33,7 +37,8 @@ def add_chatwoot(
 @router.delete("/chatwoot/", tags=["Chatwoot"])
 def remove_chatwoot(
         token_value: str,
-        db: Session = Depends(get_db)
+        db: Session = Depends(get_db),
+        current_user: User = Depends(get_current_user)
 ):
     return delete_chatwoot_token(db, token_value)
 
@@ -41,7 +46,8 @@ def remove_chatwoot(
 @router.get("/workstation/", tags=["AI Workstation"])
 def get_workstation(
         token_workstation: str = Query(None),
-        db: Session = Depends(get_db)
+        db: Session = Depends(get_db),
+        current_user: User = Depends(get_current_user)
 ):
     return get_workstation_token(db, token_workstation)
 
@@ -50,7 +56,8 @@ def get_workstation(
 def add_workstation(
         token_workstation: str,
         name_workstation: str,
-        db: Session = Depends(get_db)
+        db: Session = Depends(get_db),
+        current_user: User = Depends(get_current_user)
 ) -> SourceInDB:
     return add_workstation_token(db, token_workstation, name_workstation)
 
@@ -58,7 +65,8 @@ def add_workstation(
 @router.delete("/workstation", tags=["AI Workstation"])
 def remove_workstation(
         token_workstation: str = Query(None),
-        db: Session = Depends(get_db)
+        db: Session = Depends(get_db),
+        current_user: User = Depends(get_current_user)
 ):
     return delete_workstation_token(db, token_workstation)
 
@@ -67,7 +75,8 @@ def remove_workstation(
 def add_relations(
         token_value: str,
         source_uuid: List[UUID],
-        db: Session = Depends(get_db)
+        db: Session = Depends(get_db),
+        current_user: User = Depends(get_current_user)
 ):
     return assign_sources_to_token(token_value, source_uuid, db)
 
@@ -76,6 +85,7 @@ def add_relations(
 def delete_relations(
         token_value: str,
         source_uuid: UUID,
-        db: Session = Depends(get_db)
+        db: Session = Depends(get_db),
+        current_user: User = Depends(get_current_user)
 ):
     return delete_sources_to_token(token_value, source_uuid, db)
