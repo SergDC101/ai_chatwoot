@@ -10,8 +10,8 @@ sqlalchemy
 pymysql
 cryptography
 passlib[argon2]
-passlib[jose]
+python-jose[cryptography]
+bcrypt
 argon2-cffi
 python-multipart
-jose
 passlib
