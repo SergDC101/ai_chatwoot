@@ -1,0 +1,295 @@
+from typing import List, Optional, Dict, Any, Union
+from uuid import UUID
+
+from fastapi import HTTPException
+from sqlalchemy import and_
+from sqlalchemy.orm import Session
+from starlette import status
+
+from src.permission.models import ChatwootToken, Source, TokenSourceRelation
+from src.permission.schemas import SourceInDB, TokenSourcesNameResponse
+
+
+def get_chatwoot_token(db: Session,
+                       token_value: str = None) -> List[TokenSourcesNameResponse]:
+    if not token_value:
+        tokens = db.query(ChatwootToken).all()
+
+        # Формируем список всех токенов с их источниками
+        all_tokens_data = []
+        for token in tokens:
+            source_names = (db.query(Source.name, Source.uuid)
+                            .join(Source.chatwoot_tokens)
+                            .filter(TokenSourceRelation.token_id == token.id)
+                            .all())
+
+            sources = [{'name': source[0], 'uuid': source[1]} for source in source_names]
+
+            all_tokens_data.append({
+                'token_chatwoot': token.token,
+                'available_source_names': sources
+            })
+
+        return all_tokens_data
+
+    # Ищем конкретный токен по значению
+    token = db.query(ChatwootToken).filter(ChatwootToken.token == token_value).first()
+    if not token:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Токен '{token_value}' не найден."
+        )
+
+    # Получаем ID источников
+    source_names = (db.query(Source.name, Source.uuid)
+                    .join(Source.chatwoot_tokens)
+                    .filter(TokenSourceRelation.token_id == token.id)
+                    .all())
+
+    source = [{'name': source[0], 'uuid': source[1]} for source in source_names]
+    return [TokenSourcesNameResponse(
+        token_chatwoot=token.token,
+        available_source_names=source
+    )]
+
+
+def get_workstation_token(db: Session, uuid: Optional[str] = None) -> Union[List[Source], Optional[Source]]:
+    # Если uuid пустой - возвращаем все записи
+    if not uuid:
+        sources = db.query(Source).all()
+        return sources
+
+    # Ищем конкретную запись по uuid
+    source = db.query(Source).filter(Source.uuid == uuid).first()
+    if not source:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Источник с uuid '{uuid}' не найден."
+        )
+
+    return source
+
+
+def add_chatwoot_token(
+        db: Session,
+        token_value: str,
+        inbox_id: int,
+        inbox_name: str
+):
+    # Ищем токен по значению
+    token = db.query(ChatwootToken).filter(ChatwootToken.token == token_value).first()
+
+    if token:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"Токен '{token_value}' уже существует в БД."
+        )
+
+    try:
+        db_token = ChatwootToken(
+            name=inbox_name,
+            token=token_value,
+            inbox_id=inbox_id
+        )
+        db.add(db_token)
+        db.commit()
+        db.refresh(db_token)
+
+    except Exception as e:
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                            detail=f"Ошибка создания записи в БД '{str(e)}'")
+
+    return ChatwootToken(
+        id=db_token.id,
+        token=db_token.token,
+        name=db_token.name,
+        inbox_id=db_token.inbox_id,
+        created_at=db_token.created_at,
+        updated_at=db_token.updated_at
+    )
+
+
+def delete_chatwoot_token(
+        db: Session,
+        token_value: str,
+):
+    """Удалить токен СhatWoot"""
+    token = db.query(ChatwootToken).filter(ChatwootToken.token == token_value).first()
+    if not token:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Токен '{token_value}' не найден."
+        )
+
+    try:
+        token = db.query(ChatwootToken).filter(ChatwootToken.token == token_value).first()
+
+        db.delete(token)
+        db.commit()
+    except Exception as e:
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                            detail=f"Ошибка удаления записи в БД '{str(e)}'")
+
+    return {"success": True, "message": f"Токен '{token_value}' успешно удален."}
+
+
+def add_workstation_token(
+        db: Session,
+        token_value: str,
+        token_name: str
+) -> SourceInDB:
+    """Создать новый источник"""
+    source = db.query(Source).filter(Source.uuid == token_value).first()
+
+    if source is not None:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT,
+                            detail=f"Токен '{token_value}' уже существует.")
+
+    try:
+        source = Source(
+            uuid=token_value,
+            name=token_name
+        )
+        db.add(source)
+        db.commit()
+        db.refresh(source)
+
+    except Exception as e:
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                            detail=f"Ошибка создания записи в БД '{str(e)}'")
+
+    return SourceInDB(
+        id=source.id,
+        uuid=source.uuid,
+        name=source.name,
+        created_at=source.created_at
+    )
+
+
+def delete_workstation_token(
+        db: Session,
+        token_value: str
+):
+    source = db.query(Source).filter(Source.uuid == token_value).first()
+
+    if source is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND,
+                            detail=f"Источник '{token_value}' не найден.")
+
+    try:
+        source = db.query(Source).filter(Source.uuid == token_value).first()
+
+        db.delete(source)
+        db.commit()
+    except Exception as e:
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                            detail=f"Ошибка удаления записи в БД '{str(e)}'")
+
+    return {"success": True, "message": f"Источник '{token_value}' успешно удален."}
+
+
+
+
+
+def assign_sources_to_token(
+        token_value: str,
+        source_uuid: List[UUID],
+        db: Session
+) -> Dict[str, Any]:
+    """Назначить несколько источников токену"""
+
+    # Проверяем существование токена
+    token = db.query(ChatwootToken).filter(ChatwootToken.token == token_value).first()
+    if not token:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Токен {token_value} не найден в базе"
+        )
+
+    assigned = []
+    failed = []
+
+    for source in source_uuid:
+        source_db = db.query(Source).filter(Source.uuid == str(source)).first()
+
+        if not source_db:
+            failed.append({
+                "source_uuid": source,
+                "error": "Данный источник не найден"
+            })
+            continue
+
+        # Назначаем источник токену
+        try:
+            existing_relation = (db.query(TokenSourceRelation)
+                                 .filter(and_(TokenSourceRelation.token_id == token.id,
+                                              TokenSourceRelation.source_id == source_db.id)
+                                         )
+                                 .first())
+            if existing_relation:
+                return existing_relation
+
+            # Создаем новую связь
+            relation = TokenSourceRelation(
+                token_id=token.id,
+                source_id=source_db.id
+            )
+            db.add(relation)
+            db.commit()
+            db.refresh(relation)
+
+            assigned.append({
+                "source_id": source_db.id,
+                "source_uuid": source_db.uuid,
+                "source_name": source_db.name,
+                "relation_id": source_db.id
+            })
+        except Exception as e:
+            failed.append({
+                "source_uuid": source,
+                "error": str(e)
+            })
+
+    return {
+        "token_id": token.id,
+        "token_name": token.name,
+        "assigned": assigned,
+        "failed": failed,
+        "total_assigned": len(assigned),
+        "total_failed": len(failed)
+    }
+
+
+def delete_sources_to_token(
+        token_value: str,
+        source_uuid: UUID,
+        db: Session
+):
+    # Проверяем существование токена
+    token = db.query(ChatwootToken).filter(ChatwootToken.token == token_value).first()
+    if not token:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Токен {token_value} не найден в базе"
+        )
+
+    source = db.query(Source).filter(Source.uuid == str(source_uuid)).first()
+
+    if source is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND,
+                            detail=f"Токен '{source_uuid}' не найден.")
+
+    try:
+        relation = db.query(TokenSourceRelation).filter(and_(
+            TokenSourceRelation.token_id == token.id,
+            TokenSourceRelation.source_id == source.id
+        )
+        ).first()
+
+        db.delete(relation)
+        db.commit()
+    except Exception as e:
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                            detail=f"Ошибка удаления записи в БД '{str(e)}'")
+
+    return {"success": True, "message": f"Источник '{str(source_uuid)}' успешно удален у токена '{token_value}'."}

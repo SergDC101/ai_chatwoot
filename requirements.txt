@@ -1,0 +1,16 @@
+python-dotenv
+fastapi
+dotenv
+pydantic
+requests
+uvicorn
+loguru
+gunicorn
+sqlalchemy
+pymysql
+cryptography
+passlib[argon2]
+argon2-cffi
+python-multipart
+jose
+passlib
