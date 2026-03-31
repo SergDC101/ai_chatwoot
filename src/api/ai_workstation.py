@@ -4,8 +4,15 @@ import requests
 
 
 async def auth(login: str, password: str) -> str:
-    pass
-
+    url = "http://192.168.100.118:8000/api/login/"
+    json = {
+        "email": login,
+        "password": password
+    }
+    response = requests.post(url=url, json=json)
+    token = response.json()['token']
+    print(token)
+    return token
 
 async def request_ai(message: str, token: str):
     url = "http://192.168.100.118:8000/api/cabinet/ai-chat"
@@ -13,7 +20,7 @@ async def request_ai(message: str, token: str):
         "department_id": 8,
         "message": message
     }
-    headers = {"authorization": "Bearer 3|yPxH7QyjpmgVjn0fzGef7GArPPkeb6fpJZTlFBlp5ec38faa"}
+    headers = {"authorization": "Bearer 7|7kqxMmx45pDhEsN6cHc0YJLCFHueWnQkRHdLWI8R4e52afc7"}
 
     response = requests.post(url=url, json=json, headers=headers)
     data = response.json()['reply']
@@ -47,4 +54,4 @@ async def request_ai(message: str, token: str):
 
 
 if __name__ == '__main__':
-    asyncio.run(request_ai("что такое распредели?", "rest"))
+    asyncio.run(auth("superadmin@example.com", "SuperAdminSecret123!"))
