@@ -30,30 +30,7 @@ class WebSocketClient:
             parsed_data = json.loads(response)
             print(f"📨 Получен первый ответ из WebSocket: {parsed_data}")
 
-            # Ищем структуру с полями text, variables, need_operator
-            if isinstance(parsed_data, dict):
-                # Прямая структура
-                if 'text' in parsed_data:
-                    return parsed_data
-
-                # Если ответ в поле content
-                if 'content' in parsed_data:
-                    content = parsed_data['content']
-                    try:
-                        if isinstance(content, str):
-                            content_parsed = json.loads(content)
-                            if 'text' in content_parsed:
-                                return content_parsed
-                    except:
-                        pass
-
-                    return {
-                        'text': content,
-                        'variables': [],
-                        'need_operator': False
-                    }
-
-            return parsed_data
+            return parsed_data['content']
 
         except asyncio.TimeoutError:
             raise Exception("Timeout waiting for AI response")

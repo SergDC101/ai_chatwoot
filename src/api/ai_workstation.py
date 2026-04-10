@@ -96,16 +96,21 @@ async def request_ai_async(message: str, token: str, conversation_id, aw_token:s
 
         if variables and len(variables) > 0:
             result["content_type"] = "input_select"
+
+            # Формируем items
             items = []
             for index, variable in enumerate(variables):
                 items.append({
                     "title": variable,
-                    "value": str(index)
+                    "value": str(index)  # или f"option_{index}", можно настроить
                 })
+
             result["items"] = items
         else:
             result["content_type"] = "text"
             result["items"] = None
+
+        print(result)
 
         return result
 
@@ -118,7 +123,7 @@ async def request_ai_async(message: str, token: str, conversation_id, aw_token:s
 if __name__ == '__main__':
     asyncio.run(
         request_ai_async(
-            message="Что такое распредели?",
+            message="что такое распредели?",
             token="bqXGEDLHdw42Rznnib8FMpFFX8VWU7jIHzSvYqyxILx4SSeYgMVKJlkMPtuKDl8R",
             conversation_id="test3",
             aw_token="ch_odrjuS7oAxJA6ZMVRcJUQd0g0rhkZWbc"
