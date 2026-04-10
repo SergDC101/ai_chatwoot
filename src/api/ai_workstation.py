@@ -1,10 +1,7 @@
 import asyncio
 from typing import Dict, Any
+import requests
 
-import aiohttp
-import requests
-import requests
-from urllib.parse import urljoin, quote
 
 from src.utils.websocket import WebSocketClient
 
