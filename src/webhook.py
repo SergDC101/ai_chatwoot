@@ -33,7 +33,10 @@ async def webhook(request: Request):
             logger.info("Обработка запроса dialog_id: " + dialog_id)
 
             await chatwoot.change_typing_status(conversation_id, True)
-            answer = await request_ai(message, "test")
+            answer = await request_ai_async(message,
+                                            "bqXGEDLHdw42Rznnib8FMpFFX8VWU7jIHzSvYqyxILx4SSeYgMVKJlkMPtuKDl8R",
+                                            conversation_id,
+                                            "ch_odrjuS7oAxJA6ZMVRcJUQd0g0rhkZWbc")
             logger.info(answer)
             await chatwoot.change_typing_status(conversation_id, False)
             if not answer['need_operator']:
