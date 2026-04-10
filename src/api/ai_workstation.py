@@ -58,7 +58,7 @@ async def request_ai(message: str, token: str):
 
 
 
-async def request_ai_async(message: str, token: str, conversation_id:str, aw_token:str) -> Dict[str, Any]:
+async def request_ai_async(message: str, token: str, conversation_id, aw_token:str) -> Dict[str, Any]:
     ws_client = WebSocketClient()
 
     try:
@@ -71,7 +71,7 @@ async def request_ai_async(message: str, token: str, conversation_id:str, aw_tok
             'Content-Type': 'application/json',
             'Accept': 'application/json',
             'Authorization': f'Bearer {token}',
-            'X-Conversation-Id': conversation_id,
+            'X-Conversation-Id': str(conversation_id),
         }
         data = {"message": message}
 
