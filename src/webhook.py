@@ -5,7 +5,7 @@ from fastapi import Request, APIRouter
 from loguru import logger
 
 from src.api.chatwoot import ChatWootAPI
-from src.api.ai_workstation import request_ai
+from src.api.ai_workstation import request_ai, request_ai_async
 
 router = APIRouter()
 
@@ -71,7 +71,10 @@ async def webhook(request: Request):
                 user_choice_message = f"Пользователь выбрал: {', '.join(selected_titles)}"
 
                 # Отправляем в AI метод
-                answer = await request_ai(user_choice_message, "test")
+                answer = await request_ai_async(user_choice_message,
+                                                "bqXGEDLHdw42Rznnib8FMpFFX8VWU7jIHzSvYqyxILx4SSeYgMVKJlkMPtuKDl8R",
+                                                conversation_id,
+                                                "ch_odrjuS7oAxJA6ZMVRcJUQd0g0rhkZWbc")
 
                 # Отправляем ответ пользователю
                 await chatwoot.change_typing_status(conversation_id, True)

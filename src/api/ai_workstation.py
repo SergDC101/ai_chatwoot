@@ -1,6 +1,12 @@
 import asyncio
+from typing import Dict, Any
 
+import aiohttp
 import requests
+import requests
+from urllib.parse import urljoin, quote
+
+from src.utils.websocket import WebSocketClient
 
 
 async def auth(login: str, password: str) -> str:
@@ -53,5 +59,70 @@ async def request_ai(message: str, token: str):
     return result
 
 
+
+
+async def request_ai_async(message: str, token: str, conversation_id:str, aw_token:str) -> Dict[str, Any]:
+    ws_client = WebSocketClient()
+
+    try:
+        # 1. СНАЧАЛА подключаемся к WebSocket
+        await ws_client.connect(conversation_id)
+
+        # 2. ПОТОМ отправляем сообщение через REST API
+        url = f"http://192.168.100.118:8000/api/inbound/{aw_token}"
+        headers = {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+            'Authorization': f'Bearer {token}',
+            'X-Conversation-Id': conversation_id,
+        }
+        data = {"message": message}
+
+        print(f"📤 Отправка REST запроса: {message}")
+        response = requests.post(url, headers=headers, json=data)
+
+        if response.status_code != 200:
+            raise Exception(f"REST API error: {response.status_code} - {response.text}")
+
+        print(f"✅ REST запрос отправлен, статус: {response.status_code}")
+
+        # 3. Ждем ПЕРВЫЙ ответ от WebSocket (соединение закроется автоматически)
+        ai_data = await ws_client.receive_first_response(timeout=30)
+
+        # 4. Форматируем результат
+        result = {
+            "text": ai_data.get("text", ""),
+            "need_operator": ai_data.get("need_operator", False)
+        }
+
+        variables = ai_data.get("variables", [])
+
+        if variables and len(variables) > 0:
+            result["content_type"] = "input_select"
+            items = []
+            for index, variable in enumerate(variables):
+                items.append({
+                    "title": variable,
+                    "value": str(index)
+                })
+            result["items"] = items
+        else:
+            result["content_type"] = "text"
+            result["items"] = None
+
+        return result
+
+    except Exception as e:
+        # В случае ошибки тоже закрываем соединение
+        await ws_client.close()
+        raise e
+
+
 if __name__ == '__main__':
-    asyncio.run(auth("superadmin@example.com", "SuperAdminSecret123!"))
+    asyncio.run(
+        request_ai_async(
+            message="Что такое распредели?",
+            token="bqXGEDLHdw42Rznnib8FMpFFX8VWU7jIHzSvYqyxILx4SSeYgMVKJlkMPtuKDl8R",
+            conversation_id="test3",
+            aw_token="ch_odrjuS7oAxJA6ZMVRcJUQd0g0rhkZWbc"
+        ))
