@@ -40,9 +40,9 @@ async def webhook(request: Request):
             token = get_chatwoot_token(db, body['conversation']['contact_inbox']['pubsub_token'])
 
             answer = await request_ai_async(message,
-                                            token[0]['available_source_names'][0]['bearer'],
+                                            token[0].available_source_names[0].bearer,
                                             conversation_id,
-                                            token[0]['available_source_names'][0]['ch_name'])
+                                            token[0].available_source_names[0].ch_name)
             logger.info(answer)
             await chatwoot.change_typing_status(conversation_id, False)
             if not answer['need_operator']:
@@ -81,9 +81,9 @@ async def webhook(request: Request):
                 token = get_chatwoot_token(db, body['conversation']['contact_inbox']['pubsub_token'])
                 # Отправляем в AI метод
                 answer = await request_ai_async(message,
-                                                token[0]['available_source_names'][0]['bearer'],
+                                                token[0].available_source_names[0].bearer,
                                                 conversation_id,
-                                                token[0]['available_source_names'][0]['ch_name'])
+                                                token[0].available_source_names[0].ch_name)
 
                 # Отправляем ответ пользователю
                 await chatwoot.change_typing_status(conversation_id, True)
