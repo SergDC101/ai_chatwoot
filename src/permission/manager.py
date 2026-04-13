@@ -158,7 +158,6 @@ def add_workstation_token(
     return SourceInDB(
         id=source.id,
         uuid=source.uuid,
-        created_at=source.created_at
     )
 
 

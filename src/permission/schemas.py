@@ -34,7 +34,6 @@ class AvailableSourceNames(BaseModel):
 class SourceInDB(SourceBase):
     id: int
     uuid: UUID
-    created_at: datetime
 
     class Config:
         from_attributes = True
