@@ -54,12 +54,12 @@ def get_workstation(
 
 @router.post("/workstation/", tags=["AI Workstation"])
 def add_workstation(
-        token_workstation: str,
-        name_workstation: str,
+        bearer_workstation: str,
+        ch_name_workstation: str,
         db: Session = Depends(get_db),
         current_user: User = Depends(get_current_user)
 ) -> SourceInDB:
-    return add_workstation_token(db, token_workstation, name_workstation)
+    return add_workstation_token(db, bearer_workstation, ch_name_workstation)
 
 
 @router.delete("/workstation", tags=["AI Workstation"])

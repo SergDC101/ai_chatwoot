@@ -1,3 +1,4 @@
+import uuid
 from typing import List, Optional, Dict, Any, Union
 from uuid import UUID
 
@@ -136,20 +137,15 @@ def delete_chatwoot_token(
 
 def add_workstation_token(
         db: Session,
-        token_value: str,
-        token_name: str
+        bearer_token: str,
+        ch_name: str
 ) -> SourceInDB:
     """Создать новый источник"""
-    source = db.query(Workstation).filter(Workstation.uuid == token_value).first()
-
-    if source is not None:
-        raise HTTPException(status_code=status.HTTP_409_CONFLICT,
-                            detail=f"Токен '{token_value}' уже существует.")
-
     try:
         source = Workstation(
-            uuid=token_value,
-            name=token_name
+            uuid=uuid.uuid4(),
+            ch_name=ch_name,
+            bearer=bearer_token
         )
         db.add(source)
         db.commit()
@@ -162,7 +158,6 @@ def add_workstation_token(
     return SourceInDB(
         id=source.id,
         uuid=source.uuid,
-        name=source.name,
         created_at=source.created_at
     )
 
@@ -242,7 +237,7 @@ def assign_sources_to_token(
             assigned.append({
                 "source_id": source_db.id,
                 "source_uuid": source_db.uuid,
-                "source_name": source_db.name,
+                "source_name": source_db.ch_name,
                 "relation_id": source_db.id
             })
         except Exception as e:

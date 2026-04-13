@@ -18,7 +18,8 @@ class TokenResponse(BaseModel):
 
 
 class SourceBase(BaseModel):
-    name: str = Field(..., min_length=1, max_length=100, description="Название источника")
+    ch_name: str = Field(..., min_length=1, max_length=100, description="Название источника")
+    bearer: str = Field(..., min_length=1, max_length=100, description="Токен")
 
     @validator('name')
     def validate_name(cls, v):
