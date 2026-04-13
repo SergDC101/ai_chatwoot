@@ -21,7 +21,7 @@ chatwoot_bot_id = int(os.getenv('CHATWOOT_BOT_ID'))
 
 
 @router.post("/")
-async def webhook(request: Request, db: Session):
+async def webhook(request: Request):
     body = await request.json()
     message = body.get("content")
     logger.info(body)
