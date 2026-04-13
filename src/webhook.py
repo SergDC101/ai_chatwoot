@@ -38,25 +38,29 @@ async def webhook(request: Request):
             await chatwoot.change_typing_status(conversation_id, True)
 
             token = get_chatwoot_token(db, body['conversation']['contact_inbox']['pubsub_token'])
-
-            answer = await request_ai_async(message,
-                                            token[0].available_source_names[0].bearer,
-                                            conversation_id,
-                                            token[0].available_source_names[0].ch_name)
-            logger.info(answer)
-            await chatwoot.change_typing_status(conversation_id, False)
-            if not answer['need_operator']:
-                response = await chatwoot.create_new_message(conversation_id,
-                                                             answer['text'],
-                                                             answer['content_type'],
-                                                             answer['items'],
-                                                             )
+            if len(token[0].available_source_names) > 0:
+                answer = await request_ai_async(message,
+                                                token[0].available_source_names[0].bearer,
+                                                conversation_id,
+                                                token[0].available_source_names[0].ch_name)
+                logger.info(answer)
+                await chatwoot.change_typing_status(conversation_id, False)
+                if not answer['need_operator']:
+                    response = await chatwoot.create_new_message(conversation_id,
+                                                                 answer['text'],
+                                                                 answer['content_type'],
+                                                                 answer['items'],
+                                                                 )
+                else:
+                    response = await chatwoot.create_new_message(conversation_id,
+                                                                 "Перевожу на оператора(типа)",
+                                                                 "text"
+                                                                 )
             else:
                 response = await chatwoot.create_new_message(conversation_id,
-                                                             "Перевожу на оператора(типа)",
+                                                             "Нет доступных источников",
                                                              "text"
                                                              )
-
             print(response)
 
     elif body['event'] == "message_updated":
@@ -79,29 +83,35 @@ async def webhook(request: Request):
                 # Формируем сообщение для AI с информацией о выборе пользователя
                 user_choice_message = f"Пользователь выбрал: {', '.join(selected_titles)}"
                 token = get_chatwoot_token(db, body['conversation']['contact_inbox']['pubsub_token'])
-                # Отправляем в AI метод
-                answer = await request_ai_async(message,
-                                                token[0].available_source_names[0].bearer,
-                                                conversation_id,
-                                                token[0].available_source_names[0].ch_name)
+                if len(token[0].available_source_names) > 0:
+                    # Отправляем в AI метод
+                    answer = await request_ai_async(message,
+                                                    token[0].available_source_names[0].bearer,
+                                                    conversation_id,
+                                                    token[0].available_source_names[0].ch_name)
 
-                # Отправляем ответ пользователю
-                await chatwoot.change_typing_status(conversation_id, True)
+                    # Отправляем ответ пользователю
+                    await chatwoot.change_typing_status(conversation_id, True)
 
-                if not answer['need_operator']:
-                    response = await chatwoot.create_new_message(conversation_id,
-                                                                 answer['text'],
-                                                                 answer['content_type'],
-                                                                 answer['items'],
-                                                                 )
+                    if not answer['need_operator']:
+                        response = await chatwoot.create_new_message(conversation_id,
+                                                                     answer['text'],
+                                                                     answer['content_type'],
+                                                                     answer['items'],
+                                                                     )
+                    else:
+                        response = await chatwoot.create_new_message(conversation_id,
+                                                                     "Перевожу на оператора(типа)",
+                                                                     "text"
+                                                                     )
+
+                    await chatwoot.change_typing_status(conversation_id, False)
+                    logger.info(f"Ответ отправлен: {response}")
                 else:
                     response = await chatwoot.create_new_message(conversation_id,
-                                                                 "Перевожу на оператора(типа)",
+                                                                 "Нет доступных источников",
                                                                  "text"
                                                                  )
-
-                await chatwoot.change_typing_status(conversation_id, False)
-                logger.info(f"Ответ отправлен: {response}")
             else:
                 logger.info("Нет submitted_values в сообщении")
         else:
