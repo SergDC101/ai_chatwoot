@@ -24,7 +24,8 @@ class SourceBase(BaseModel):
 
 class AvailableSourceNames(BaseModel):
     uuid: UUID
-    name: str
+    ch_name: str
+    bearer: str
 
     class Config:
         from_attributes = True
