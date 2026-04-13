@@ -156,7 +156,6 @@ def add_workstation_token(
                             detail=f"Ошибка создания записи в БД '{str(e)}'")
 
     return SourceInDB(
-        id=source.id,
         uuid=source.uuid,
     )
 
