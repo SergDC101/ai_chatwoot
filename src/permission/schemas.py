@@ -21,11 +21,6 @@ class SourceBase(BaseModel):
     ch_name: str = Field(..., min_length=1, max_length=100, description="Название источника")
     bearer: str = Field(..., min_length=1, max_length=100, description="Токен")
 
-    @validator('name')
-    def validate_name(cls, v):
-        if not v.strip():
-            raise ValueError('Name cannot be empty or whitespace only')
-        return v.strip()
 
 class AvailableSourceNames(BaseModel):
     uuid: UUID
