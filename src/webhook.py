@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 from src.api.chatwoot import ChatWootAPI
 from src.api.ai_workstation import request_ai, request_ai_async
 from src.database import SessionLocal
-from src.permission.manager import get_chatwoot_token
+from src.permission.manager import get_chatwoot_token, get_tokens
 
 router = APIRouter()
 db = SessionLocal()
@@ -37,13 +37,13 @@ async def webhook(request: Request):
 
             await chatwoot.change_typing_status(conversation_id, True)
 
-            token = get_chatwoot_token(db, body['conversation']['contact_inbox']['pubsub_token'])
-            print("ТОКЕНЫ", token)
-            if len(token[0].available_source_names) > 0:
+            token = get_tokens(db, body['conversation']['contact_inbox']['pubsub_token'])
+
+            if len(token) > 0:
                 answer = await request_ai_async(message,
-                                                token[0].available_source_names[0].bearer,
+                                                token[0]['bearer'],
                                                 conversation_id,
-                                                token[0].available_source_names[0].ch_name)
+                                                token[0]['ch_name'])
                 logger.info(answer)
                 await chatwoot.change_typing_status(conversation_id, False)
                 if not answer['need_operator']:
@@ -83,13 +83,13 @@ async def webhook(request: Request):
 
                 # Формируем сообщение для AI с информацией о выборе пользователя
                 user_choice_message = f"Пользователь выбрал: {', '.join(selected_titles)}"
-                token = get_chatwoot_token(db, body['conversation']['contact_inbox']['pubsub_token'])
-                if len(token[0].available_source_names) > 0:
-                    # Отправляем в AI метод
+                token = get_tokens(db, body['conversation']['contact_inbox']['pubsub_token'])
+
+                if len(token) > 0:
                     answer = await request_ai_async(message,
-                                                    token[0].available_source_names[0].bearer,
+                                                    token[0]['bearer'],
                                                     conversation_id,
-                                                    token[0].available_source_names[0].ch_name)
+                                                    token[0]['ch_name'])
 
                     # Отправляем ответ пользователю
                     await chatwoot.change_typing_status(conversation_id, True)

@@ -10,6 +10,44 @@ from starlette import status
 from src.permission.models import Chatwoot, Workstation, TokenRelation
 from src.permission.schemas import SourceInDB, TokenSourcesNameResponse
 
+def get_tokens(db: Session, chatwoot_token: str = None):
+    """Получить все токены и доступные им ИИ-агенты"""
+    if not chatwoot_token:
+        tokens = db.query(Chatwoot).all()
+
+        # Формируем список всех токенов с их источниками
+        all_tokens_data = []
+        for token in tokens:
+            workstations = (db.query(Workstation.ch_name, Workstation.bearer, Workstation.uuid)
+                            .join(Workstation.token_relations)
+                            .filter(TokenRelation.chatwoot_id == token.id)
+                            .all())
+
+            workstation = [{'ch_name': source[0], 'bearer': source[1], 'uuid': source[2]} for source in workstations]
+
+            all_tokens_data.append({
+                'token_chatwoot': token.token,
+                'available_source_names': workstation
+            })
+
+        return []
+
+    # Ищем конкретный токен по значению
+    token = db.query(Chatwoot).filter(Chatwoot.token == chatwoot_token).first()
+    if not token:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Токен '{chatwoot_token}' не найден."
+        )
+
+    # Получаем ID источников
+    workstations = (db.query(Workstation.ch_name, Workstation.bearer, Workstation.uuid)
+                    .join(Workstation.token_relations)
+                    .filter(TokenRelation.chatwoot_id == token.id)
+                    .all())
+
+    workstation = [{'ch_name': source[0], 'bearer': source[1], 'uuid': source[2]} for source in workstations]
+    return workstation
 
 def get_chatwoot_token(db: Session,
                        chatwoot_token: str = None) -> List[TokenSourcesNameResponse]:
