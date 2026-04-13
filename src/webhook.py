@@ -58,6 +58,7 @@ async def webhook(request: Request):
                                                                  "text"
                                                                  )
             else:
+                await chatwoot.change_typing_status(conversation_id, False)
                 response = await chatwoot.create_new_message(conversation_id,
                                                              "Нет доступных источников",
                                                              "text"
@@ -109,6 +110,7 @@ async def webhook(request: Request):
                     await chatwoot.change_typing_status(conversation_id, False)
                     logger.info(f"Ответ отправлен: {response}")
                 else:
+                    await chatwoot.change_typing_status(conversation_id, False)
                     response = await chatwoot.create_new_message(conversation_id,
                                                                  "Нет доступных источников",
                                                                  "text"
