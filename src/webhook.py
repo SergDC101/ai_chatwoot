@@ -3,9 +3,11 @@ import uuid
 
 from fastapi import Request, APIRouter
 from loguru import logger
+from sqlalchemy.orm import Session
 
 from src.api.chatwoot import ChatWootAPI
 from src.api.ai_workstation import request_ai, request_ai_async
+from src.permission.manager import get_chatwoot_token
 
 router = APIRouter()
 
@@ -19,7 +21,7 @@ chatwoot_bot_id = int(os.getenv('CHATWOOT_BOT_ID'))
 
 
 @router.post("/")
-async def webhook(request: Request):
+async def webhook(request: Request, db: Session):
     body = await request.json()
     message = body.get("content")
     logger.info(body)
@@ -33,10 +35,13 @@ async def webhook(request: Request):
             logger.info("Обработка запроса dialog_id: " + dialog_id)
 
             await chatwoot.change_typing_status(conversation_id, True)
+
+            token = get_chatwoot_token(db, body['conversation']['contact_inbox']['pubsub_token'])
+
             answer = await request_ai_async(message,
-                                            "bqXGEDLHdw42Rznnib8FMpFFX8VWU7jIHzSvYqyxILx4SSeYgMVKJlkMPtuKDl8R",
+                                            token[0]['available_source_names'][0]['bearer'],
                                             conversation_id,
-                                            "ch_odrjuS7oAxJA6ZMVRcJUQd0g0rhkZWbc")
+                                            token[0]['available_source_names'][0]['ch_name'])
             logger.info(answer)
             await chatwoot.change_typing_status(conversation_id, False)
             if not answer['need_operator']:
@@ -72,12 +77,12 @@ async def webhook(request: Request):
 
                 # Формируем сообщение для AI с информацией о выборе пользователя
                 user_choice_message = f"Пользователь выбрал: {', '.join(selected_titles)}"
-
+                token = get_chatwoot_token(db, body['conversation']['contact_inbox']['pubsub_token'])
                 # Отправляем в AI метод
-                answer = await request_ai_async(user_choice_message,
-                                                "bqXGEDLHdw42Rznnib8FMpFFX8VWU7jIHzSvYqyxILx4SSeYgMVKJlkMPtuKDl8R",
+                answer = await request_ai_async(message,
+                                                token[0]['available_source_names'][0]['bearer'],
                                                 conversation_id,
-                                                "ch_odrjuS7oAxJA6ZMVRcJUQd0g0rhkZWbc")
+                                                token[0]['available_source_names'][0]['ch_name'])
 
                 # Отправляем ответ пользователю
                 await chatwoot.change_typing_status(conversation_id, True)
