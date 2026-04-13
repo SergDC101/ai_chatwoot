@@ -7,11 +7,11 @@ from sqlalchemy.orm import Session
 
 from src.api.chatwoot import ChatWootAPI
 from src.api.ai_workstation import request_ai, request_ai_async
-from src.database import get_db
+from src.database import SessionLocal
 from src.permission.manager import get_chatwoot_token
 
 router = APIRouter()
-db = get_db()
+db = SessionLocal()
 chatwoot = ChatWootAPI(os.getenv("CHATWOOT_URL"),
                        os.getenv("CHATWOOT_TOKEN"),
                        os.getenv("CHATWOOT_ACCOUNT_ID"),
