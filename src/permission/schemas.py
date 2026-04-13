@@ -32,7 +32,6 @@ class AvailableSourceNames(BaseModel):
 
 
 class SourceInDB(SourceBase):
-    id: int
     uuid: UUID
 
     class Config:
