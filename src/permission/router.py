@@ -58,7 +58,7 @@ def add_workstation(
         ch_name_workstation: str,
         db: Session = Depends(get_db),
         current_user: User = Depends(get_current_user)
-) -> SourceInDB:
+) -> dict:
     return add_workstation_token(db, bearer_workstation, ch_name_workstation)
 
 

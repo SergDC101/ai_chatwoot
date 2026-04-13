@@ -139,7 +139,7 @@ def add_workstation_token(
         db: Session,
         bearer_token: str,
         ch_name: str
-) -> SourceInDB:
+) -> dict:
     """Создать новый источник"""
     try:
         source = Workstation(
@@ -155,9 +155,9 @@ def add_workstation_token(
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
                             detail=f"Ошибка создания записи в БД '{str(e)}'")
 
-    return SourceInDB(
-        uuid=source.uuid,
-    )
+    return {
+        "uuid": source.uuid,
+    }
 
 
 def delete_workstation_token(
