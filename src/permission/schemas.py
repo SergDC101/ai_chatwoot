@@ -33,7 +33,7 @@ class AvailableSourceNames(BaseModel):
 
 class SourceInDB(SourceBase):
     id: int
-    uuid: UUID | str
+    uuid: UUID
 
     class Config:
         from_attributes = True
