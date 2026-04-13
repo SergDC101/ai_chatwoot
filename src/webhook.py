@@ -38,6 +38,7 @@ async def webhook(request: Request):
             await chatwoot.change_typing_status(conversation_id, True)
 
             token = get_chatwoot_token(db, body['conversation']['contact_inbox']['pubsub_token'])
+            print("ТОКЕНЫ", token)
             if len(token[0].available_source_names) > 0:
                 answer = await request_ai_async(message,
                                                 token[0].available_source_names[0].bearer,
