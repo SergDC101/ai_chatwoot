@@ -20,12 +20,12 @@ def get_chatwoot_token(db: Session,
         # Формируем список всех токенов с их источниками
         all_tokens_data = []
         for token in tokens:
-            workstations = (db.query(Workstation.name, Workstation.uuid)
+            workstations = (db.query(Workstation.ch_name,Workstation.bearer, Workstation.uuid)
                             .join(Workstation.token_relations)
                             .filter(TokenRelation.chatwoot_id == token.id)
                             .all())
 
-            workstation = [{'name': source[0], 'uuid': source[1]} for source in workstations]
+            workstation = [{'ch_name': source[0], 'bearer': source[1], 'uuid': source[2]} for source in workstations]
 
             all_tokens_data.append({
                 'token_chatwoot': token.token,
@@ -43,12 +43,12 @@ def get_chatwoot_token(db: Session,
         )
 
     # Получаем ID источников
-    workstations = (db.query(Workstation.name, Workstation.uuid)
+    workstations = (db.query(Workstation.ch_name,Workstation.bearer, Workstation.uuid)
                     .join(Workstation.token_relations)
                     .filter(TokenRelation.chatwoot_id == token.id)
                     .all())
 
-    workstation = [{'name': source[0], 'uuid': source[1]} for source in workstations]
+    workstation = [{'ch_name': source[0], 'bearer': source[1], 'uuid': source[2]} for source in workstations]
     return [TokenSourcesNameResponse(
         token_chatwoot=token.token,
         available_source_names=workstation
