@@ -93,7 +93,7 @@ async def main():
                            token=os.getenv("CHATWOOT_TOKEN"),
                            account_id=os.getenv("CHATWOOT_ACCOUNT_ID"),
                            bot_id=os.getenv("CHATWOOT_BOT_ID"))
-    result = await chatwoot.create_new_message(61, "Где мои кнопки?")
+    result = await chatwoot.get_token(1)
     print(result)
 
 

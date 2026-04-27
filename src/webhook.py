@@ -37,7 +37,9 @@ async def webhook(request: Request):
 
             await chatwoot.change_typing_status(conversation_id, True)
 
-            token = get_tokens(db, await chatwoot.get_token(body['inbox']['id']))
+            pub_token = await chatwoot.get_token(body['inbox']['id'])
+            print(pub_token)
+            token = get_tokens(db, pub_token)
 
             if len(token) > 0:
                 answer = await request_ai_async(message,
@@ -84,7 +86,9 @@ async def webhook(request: Request):
 
                 # Формируем сообщение для AI с информацией о выборе пользователя
                 user_choice_message = f"Пользователь выбрал: {', '.join(selected_titles)}"
-                token = get_tokens(db, await chatwoot.get_token(body['inbox']['id']))
+                pub_token = await chatwoot.get_token(body['inbox']['id'])
+                print(pub_token)
+                token = get_tokens(db, pub_token)
 
                 if len(token) > 0:
                     answer = await request_ai_async(message,
