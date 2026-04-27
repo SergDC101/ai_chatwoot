@@ -1,9 +1,5 @@
 FROM python:3.13
 
-RUN mkdir /var/log/gunicorn/
-RUN touch /var/log/gunicorn/access.log
-RUN touch /var/log/gunicorn/error.log
-
 RUN mkdir /ai_chatwoot
 
 WORKDIR /ai_chatwoot
