@@ -84,7 +84,7 @@ async def request_ai_async(message: str, token: str, conversation_id, aw_token:s
         print(f"✅ REST запрос отправлен, статус: {response.status_code}")
 
         # 3. Ждем ПЕРВЫЙ ответ от WebSocket (соединение закроется автоматически)
-        ai_data = await ws_client.receive_first_response(timeout=30)
+        ai_data = await ws_client.receive_first_response(timeout=60)
 
         # 4. Форматируем результат
         result = {
