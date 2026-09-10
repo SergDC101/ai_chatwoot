@@ -6,7 +6,7 @@ from loguru import logger
 from sqlalchemy.orm import Session
 
 from src.api.chatwoot import ChatWootAPI
-from src.api.ai_workstation import request_ai, request_ai_async
+from src.api.ai_workstation import request_ai_sync_req, request_ai_async
 from src.database import SessionLocal
 from src.permission.manager import get_chatwoot_token, get_tokens
 

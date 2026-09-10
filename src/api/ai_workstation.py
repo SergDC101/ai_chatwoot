@@ -6,18 +6,8 @@ import requests
 from src.utils.websocket import WebSocketClient
 
 
-async def auth(login: str, password: str) -> str:
-    url = "http://192.168.100.118:8000/api/login/"
-    json = {
-        "email": login,
-        "password": password
-    }
-    response = requests.post(url=url, json=json)
-    token = response.json()['token']
-    print(token)
-    return token
 
-async def request_ai(message: str, token: str):
+async def request_ai_sync_req(message: str, token: str):
     url = "http://192.168.100.118:8000/api/cabinet/ai-chat"
     json = {
         "department_id": 8,
@@ -54,8 +44,6 @@ async def request_ai(message: str, token: str):
     print(result)
 
     return result
-
-
 
 
 async def request_ai_async(message: str, token: str, conversation_id, aw_token:str) -> Dict[str, Any]:
