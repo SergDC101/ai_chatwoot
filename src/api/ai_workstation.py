@@ -1,5 +1,5 @@
 import asyncio
-from typing import Dict, Any
+from typing import Dict, Any, List
 import requests
 
 from src.config import AI_WORKSTATION_URL, AI_WORKSTATION_TOKEN
@@ -11,8 +11,8 @@ class WorkstationAPI:
         self.url = AI_WORKSTATION_URL
         self.token = AI_WORKSTATION_TOKEN
 
-    async def send_message(self, message: str, external_token: str, conversation_id : int, history:str = ""):
-        response = requests.post(url=f"{self.url}/agent/generate_answer",
+    async def send_message(self, message: str, external_token: str, conversation_id : int, history:List[dict] = None):
+        response = requests.post(url=f"{self.url}/generate/answer",
                                  json={
                                       "external_token": external_token,
                                       "question": message,
@@ -21,7 +21,7 @@ class WorkstationAPI:
                                         "conversation_id": conversation_id
                                       }
                                     })
-
+        print(response.text)
         data = response.json()
 
         result = {

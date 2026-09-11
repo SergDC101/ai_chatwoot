@@ -31,27 +31,15 @@ class ChatWootAPI:
         response = requests.get(url=url, headers=headers)
 
         chat_history = response.json()
-        client_id = chat_history['meta']['contact']['id']
-        bot_id = self.bot_id
-
         history = []
 
         for message in chat_history['payload']:
             if message["message_type"] == 0:
-                text = message["content"]
-                history.append(f"Клиент: '{text}'")
+                history.append({"role": "user", "content": message["content"]})
             elif message["message_type"] == 1:
-                text = message["content"]
-                history.append(f"ИИ-ассистент: '{text}'")
+                history.append({"role": "assistant", "content": message["content"]})
 
-        history = history[-limit:]
-
-        output_string = ""
-        for dialog in history:
-            output_string += dialog + "\n"
-
-        logger.info(f"История диалога: {output_string}")
-        return output_string
+        return history[-limit:]
 
     async def start_operator(self, conversation_id: int, assignee_id: int = 18):
         url = f"{self.url}/accounts/{self.account_id}/conversations/{conversation_id}/assignments"

@@ -27,7 +27,8 @@ async def webhook_handler(body: dict):
             if len(token) > 0:
                 answer = await workstation.send_message(message,
                                                 token[0]['external_token'],
-                                                conversation_id,)
+                                                conversation_id,
+                                                await chatwoot.get_history(conversation_id, 10))
                 logger.info(answer)
                 await chatwoot.change_typing_status(conversation_id, False)
                 if not answer['need_operator']:
