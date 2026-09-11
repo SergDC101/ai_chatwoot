@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, DateTime, func, ForeignKey, Text, CHAR, UniqueConstraint, Index
+from sqlalchemy import Column, Integer, String, DateTime, func, ForeignKey, Text, CHAR, UniqueConstraint, Index, UUID
 from sqlalchemy.orm import relationship
 from src.database import Base
 
@@ -25,9 +25,7 @@ class Workstation(Base):
     __tablename__ = "workstation"
 
     id = Column(Integer, primary_key=True, index=True, autoincrement=True)
-    uuid = Column(CHAR(36), nullable=False, unique=True, index=True)
-    ch_name = Column(String(100), nullable=False, unique=True, index=True)
-    bearer = Column(String(100), nullable=False, index=True)
+    external_token = Column(CHAR(36), nullable=False, unique=True, index=True)
     created_at = Column(DateTime, server_default=func.now())
 
     # Связь с таблицей token_source_relations

@@ -1,26 +1,21 @@
-import asyncio
-import os
 from loguru import logger
 import requests
-from dotenv import load_dotenv
+
+from src.config import CHATWOOT_URL, CHATWOOT_TOKEN, CHATWOOT_ACCOUNT_ID, CHATWOOT_BOT_ID
 
 
 class ChatWootAPI:
 
-    def __init__(self, url, token, account_id, bot_id):
-        self.url = url
-        self.token = token
-        self.account_id = account_id
-        self.bot_id = bot_id
+    def __init__(self):
+        self.url = CHATWOOT_URL
+        self.token = CHATWOOT_TOKEN
+        self.account_id = CHATWOOT_ACCOUNT_ID
+        self.bot_id = CHATWOOT_BOT_ID
 
-    async def create_new_message(self, conversation_id: int, message: str, content_type: str, items: list = None):
+    async def create_new_message(self, conversation_id: int, message: str):
         url = f"{self.url}/accounts/{self.account_id}/conversations/{conversation_id}/messages"
         data = {
             "content": message,
-            "content_type": content_type,
-            "content_attributes": {
-                "items": items
-            }
         }
         print(data)
         headers = {"api_access_token": self.token}
@@ -87,15 +82,3 @@ class ChatWootAPI:
 
         return response.status_code
 
-
-async def main():
-    chatwoot = ChatWootAPI(url=os.getenv("CHATWOOT_URL"),
-                           token=os.getenv("CHATWOOT_TOKEN"),
-                           account_id=os.getenv("CHATWOOT_ACCOUNT_ID"),
-                           bot_id=os.getenv("CHATWOOT_BOT_ID"))
-    result = await chatwoot.get_token(1)
-    print(result)
-
-
-if __name__ == '__main__':
-    asyncio.run(main())

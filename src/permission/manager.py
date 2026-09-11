@@ -9,43 +9,51 @@ from starlette import status
 
 from src.database import SessionLocal
 from src.permission.models import Chatwoot, Workstation, TokenRelation
-from src.permission.schemas import SourceInDB, TokenSourcesNameResponse
+from src.permission.schemas import WorkstationInDB, TokenWorkstationsResponse
+
 
 def get_tokens(db: Session, chatwoot_token: str):
-    """Получить все токены и доступные им ИИ-агенты"""
+    """Получить все токены и доступные им агенты"""
     # Ищем конкретный токен по значению
     token = db.query(Chatwoot).filter(Chatwoot.token == chatwoot_token).first()
     if not token:
         return []
 
-    # Получаем ID источников
-    workstations = (db.query(Workstation.ch_name, Workstation.bearer, Workstation.uuid)
+    # Получаем uuid агента
+    workstations = (db.query(Workstation.id, Workstation.external_token, Workstation.created_at)
                     .join(Workstation.token_relations)
                     .filter(TokenRelation.chatwoot_id == token.id)
                     .all())
 
-    workstation = [{'ch_name': source[0], 'bearer': source[1], 'uuid': source[2]} for source in workstations]
+    workstation = [
+        {'id': ws[0], 'external_token': ws[1], 'created_at': ws[2]}
+        for ws in workstations
+    ]
     return workstation
 
+
 def get_chatwoot_token(db: Session,
-                       chatwoot_token: str = None) -> List[TokenSourcesNameResponse]:
-    """Получить все токены и доступные им ИИ-агенты"""
+                       chatwoot_token: str = None) -> List[TokenWorkstationsResponse]:
+    """Получить все токены и доступные им агенты"""
     if not chatwoot_token:
         tokens = db.query(Chatwoot).all()
 
-        # Формируем список всех токенов с их источниками
+        # Формируем список всех токенов с их доступными агентами
         all_tokens_data = []
         for token in tokens:
-            workstations = (db.query(Workstation.ch_name,Workstation.bearer, Workstation.uuid)
+            workstations = (db.query(Workstation.id, Workstation.external_token, Workstation.created_at)
                             .join(Workstation.token_relations)
                             .filter(TokenRelation.chatwoot_id == token.id)
                             .all())
 
-            workstation = [{'ch_name': source[0], 'bearer': source[1], 'uuid': source[2]} for source in workstations]
+            workstation = [
+                {'id': ws[0], 'external_token': ws[1], 'created_at': ws[2]}
+                for ws in workstations
+            ]
 
             all_tokens_data.append({
                 'token_chatwoot': token.token,
-                'available_source_names': workstation
+                'available_workstations': workstation
             })
 
         return all_tokens_data
@@ -58,34 +66,39 @@ def get_chatwoot_token(db: Session,
             detail=f"Токен '{chatwoot_token}' не найден."
         )
 
-    # Получаем ID источников
-    workstations = (db.query(Workstation.ch_name,Workstation.bearer, Workstation.uuid)
+    # Получаем id агента
+    workstations = (db.query(Workstation.id, Workstation.external_token, Workstation.created_at)
                     .join(Workstation.token_relations)
                     .filter(TokenRelation.chatwoot_id == token.id)
                     .all())
 
-    workstation = [{'ch_name': source[0], 'bearer': source[1], 'uuid': source[2]} for source in workstations]
-    return [TokenSourcesNameResponse(
+    workstation = [
+        {'id': ws[0], 'external_token': ws[1], 'created_at': ws[2]}
+        for ws in workstations
+    ]
+    return [TokenWorkstationsResponse(
         token_chatwoot=token.token,
-        available_source_names=workstation
+        available_workstations=workstation
     )]
 
 
-def get_workstation_token(db: Session, uuid: Optional[str] = None) -> Union[List[Workstation], Optional[Workstation]]:
-    # Если uuid пустой - возвращаем все записи
-    if not uuid:
-        sources = db.query(Workstation).all()
-        return sources
+def get_workstation_token(db: Session,
+                          external_token: Optional[str] = None
+                          ) -> Union[List[Workstation], Optional[Workstation]]:
+    """Получить агента по external_token или все сразу"""
+    # Если external_token пустой - возвращаем все записи
+    if not external_token:
+        return db.query(Workstation).all()
 
-    # Ищем конкретную запись по uuid
-    source = db.query(Workstation).filter(Workstation.uuid == uuid).first()
-    if not source:
+    # Ищем конкретную запись по external_token
+    workstation = db.query(Workstation).filter(Workstation.external_token == external_token).first()
+    if not workstation:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Источник с uuid '{uuid}' не найден."
+            detail=f"Рабочая станция с external_token '{external_token}' не найдена."
         )
 
-    return [source]
+    return [workstation]
 
 
 def add_chatwoot_token(
@@ -131,7 +144,7 @@ def delete_chatwoot_token(
         db: Session,
         token_value: str,
 ):
-    """Удалить токен СhatWoot"""
+    """Удалить токен ChatWoot"""
     token = db.query(Chatwoot).filter(Chatwoot.token == token_value).first()
     if not token:
         raise HTTPException(
@@ -140,8 +153,6 @@ def delete_chatwoot_token(
         )
 
     try:
-        token = db.query(Chatwoot).filter(Chatwoot.token == token_value).first()
-
         db.delete(token)
         db.commit()
     except Exception as e:
@@ -153,26 +164,26 @@ def delete_chatwoot_token(
 
 def add_workstation_token(
         db: Session,
-        bearer_token: str,
-        ch_name: str
+        external_token: UUID
 ) -> dict:
-    """Создать новый источник"""
+    """Регистрация нового агента.
+    external_token обязателен к передаче."""
     try:
-        source = Workstation(
-            uuid=uuid.uuid4(),
-            ch_name=ch_name,
-            bearer=bearer_token
+        workstation = Workstation(
+            external_token=external_token
         )
-        db.add(source)
+        db.add(workstation)
         db.commit()
-        db.refresh(source)
+        db.refresh(workstation)
 
     except Exception as e:
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
                             detail=f"Ошибка создания записи в БД '{str(e)}'")
 
     return {
-        "uuid": source.uuid,
+        "id": workstation.id,
+        "external_token": workstation.external_token,
+        "created_at": workstation.created_at,
     }
 
 
@@ -180,33 +191,29 @@ def delete_workstation_token(
         db: Session,
         token_value: str
 ):
-    source = db.query(Workstation).filter(Workstation.uuid == token_value).first()
+    """Удалить агента по external_token"""
+    source = db.query(Workstation).filter(Workstation.external_token == token_value).first()
 
     if source is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND,
-                            detail=f"Источник '{token_value}' не найден.")
+                            detail=f"Рабочая станция '{token_value}' не найдена.")
 
     try:
-        source = db.query(Workstation).filter(Workstation.uuid == token_value).first()
-
         db.delete(source)
         db.commit()
     except Exception as e:
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
                             detail=f"Ошибка удаления записи в БД '{str(e)}'")
 
-    return {"success": True, "message": f"Источник '{token_value}' успешно удален."}
-
-
-
+    return {"success": True, "message": f"Рабочая станция '{token_value}' успешно удалена."}
 
 
 def assign_sources_to_token(
         token_value: str,
-        source_uuid: List[UUID],
+        workstation_uuid: List[UUID],
         db: Session
 ) -> Dict[str, Any]:
-    """Назначить несколько источников токену"""
+    """Назначить агента к источнику сhatwoot"""
 
     # Проверяем существование токена
     token = db.query(Chatwoot).filter(Chatwoot.token == token_value).first()
@@ -219,44 +226,51 @@ def assign_sources_to_token(
     assigned = []
     failed = []
 
-    for source in source_uuid:
-        source_db = db.query(Workstation).filter(Workstation.uuid == str(source)).first()
+    for workstation in workstation_uuid:
+        workstation_db = (db.query(Workstation)
+                     .filter(Workstation.external_token == str(workstation))
+                     .first())
 
-        if not source_db:
+        if not workstation_db:
             failed.append({
-                "source_uuid": source,
-                "error": "Данный источник не найден"
+                "source_uuid": str(workstation),
+                "error": "Данный агент не найдена"
             })
             continue
 
-        # Назначаем источник токену
         try:
             existing_relation = (db.query(TokenRelation)
                                  .filter(and_(TokenRelation.chatwoot_id == token.id,
-                                              TokenRelation.workstation_id == source_db.id)
+                                              TokenRelation.workstation_id == workstation_db.id)
                                          )
                                  .first())
             if existing_relation:
-                return existing_relation
+                assigned.append({
+                    "workstation_id": workstation_db.id,
+                    "workstation_uuid": str(workstation_db.external_token),
+                    "relation_id": existing_relation.id,
+                    "note": "Связь уже существует"
+                })
+                continue
 
             # Создаем новую связь
             relation = TokenRelation(
                 chatwoot_id=token.id,
-                workstation_id=source_db.id
+                workstation_id=workstation_db.id
             )
             db.add(relation)
             db.commit()
             db.refresh(relation)
 
             assigned.append({
-                "source_id": source_db.id,
-                "source_uuid": source_db.uuid,
-                "source_name": source_db.ch_name,
-                "relation_id": source_db.id
+                "source_id": workstation_db.id,
+                "source_uuid": str(workstation_db.external_token),
+                "relation_id": relation.id
             })
         except Exception as e:
+            db.rollback()
             failed.append({
-                "source_uuid": source,
+                "source_uuid": str(workstation),
                 "error": str(e)
             })
 
@@ -275,6 +289,7 @@ def delete_sources_to_token(
         source_uuid: UUID,
         db: Session
 ):
+    """Удалить связь между источником Chatwoot и агентом"""
     # Проверяем существование токена
     token = db.query(Chatwoot).filter(Chatwoot.token == token_value).first()
     if not token:
@@ -283,28 +298,41 @@ def delete_sources_to_token(
             detail=f"Токен {token_value} не найден в базе"
         )
 
-    source = db.query(Workstation).filter(Workstation.uuid == str(source_uuid)).first()
+    workstation = (db.query(Workstation)
+              .filter(Workstation.external_token == str(source_uuid))
+              .first())
 
-    if source is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND,
-                            detail=f"Токен '{source_uuid}' не найден.")
+    if workstation is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Агент '{source_uuid}' не найдена."
+        )
 
+    relation = db.query(TokenRelation).filter(and_(
+        TokenRelation.chatwoot_id == token.id,
+        TokenRelation.workstation_id == workstation.id
+    )).first()
+
+    if relation is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Связь между источником '{token_value}' и агентом '{source_uuid}' не найдена."
+        )
 
     try:
-        relation = db.query(TokenRelation).filter(and_(
-            TokenRelation.chatwoot_id == token.id,
-            TokenRelation.workstation_id == source.id
-        )
-        ).first()
-
         db.delete(relation)
         db.commit()
     except Exception as e:
+        db.rollback()
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
                             detail=f"Ошибка удаления записи в БД '{str(e)}'")
 
-    return {"success": True, "message": f"Источник '{str(source_uuid)}' успешно удален у токена '{token_value}'."}
+    return {
+        "success": True,
+        "message": f"Агент '{str(source_uuid)}' успешно отвязана от источника '{token_value}'."
+    }
+
 
 if __name__ == '__main__':
     db = SessionLocal()
-    print(get_tokens(db,"J5AfrduqTxcE3EQdZrTMJm72"))
+    print(get_tokens(db, "J5AfrduqTxcE3EQdZrTMJm72"))

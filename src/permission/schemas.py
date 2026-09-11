@@ -2,7 +2,7 @@ from datetime import datetime
 from typing import Optional, List
 from uuid import UUID
 
-from pydantic import BaseModel, Field, validator
+from pydantic import BaseModel, Field
 
 
 class TokenResponse(BaseModel):
@@ -17,30 +17,31 @@ class TokenResponse(BaseModel):
         from_attributes = True
 
 
-class SourceBase(BaseModel):
-    ch_name: str = Field(..., min_length=1, max_length=100, description="Название источника")
-    bearer: str = Field(..., min_length=1, max_length=100, description="Токен")
+class WorkstationBase(BaseModel):
+    external_token: UUID = Field(..., description="Внешний UUID токен рабочей станции")
 
 
-class AvailableSourceNames(BaseModel):
-    uuid: UUID
-    ch_name: str
-    bearer: str
+class WorkstationInDB(WorkstationBase):
+    id: int
+    created_at: datetime
 
     class Config:
         from_attributes = True
 
 
-class SourceInDB(SourceBase):
-    uuid: UUID
+class AvailableWorkstation(BaseModel):
+    """Рабочая станция, доступная для привязки к токену Chatwoot."""
+    id: int
+    external_token: UUID
+    created_at: datetime
 
     class Config:
         from_attributes = True
 
 
-class TokenSourcesNameResponse(BaseModel):
+class TokenWorkstationsResponse(BaseModel):
     token_chatwoot: str
-    available_source_names: List[AvailableSourceNames]
+    available_workstations: List[AvailableWorkstation]
 
     class Config:
         from_attributes = True

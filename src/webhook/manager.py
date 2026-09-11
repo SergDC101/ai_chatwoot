@@ -1,0 +1,47 @@
+import uuid
+
+from loguru import logger
+
+from src.api.ai_workstation import WorkstationAPI
+from src.api.chatwoot import ChatWootAPI
+from src.database import SessionLocal
+from src.permission.manager import get_tokens
+
+db = SessionLocal()
+chatwoot = ChatWootAPI()
+chatwoot_bot_id = int(chatwoot.bot_id)
+workstation = WorkstationAPI()
+
+async def webhook_handler(body: dict):
+    message = body.get("content")
+    # Обработку сообщение добавить в отдельный класс
+    if body['event'] == "message_created":
+        conversation_id = body['conversation']['messages'][0]['conversation_id']
+        if chatwoot_bot_id != body['conversation']['messages'][0]['sender']['id']:
+            dialog_id = str(uuid.uuid4())
+            logger.info("Обработка запроса dialog_id: " + dialog_id)
+            await chatwoot.change_typing_status(conversation_id, True)
+            pub_token = await chatwoot.get_token(body['inbox']['id'])
+            token = get_tokens(db, pub_token)
+
+            if len(token) > 0:
+                answer = await workstation.send_message(message,
+                                                token[0]['external_token'],
+                                                conversation_id,)
+                logger.info(answer)
+                await chatwoot.change_typing_status(conversation_id, False)
+                if not answer['need_operator']:
+                    response = await chatwoot.create_new_message(conversation_id,
+                                                                 answer['text']
+                                                                 )
+                else:
+                    response = await chatwoot.create_new_message(conversation_id,
+                                                                 "Перевожу на оператора(типа)"
+                                                                 )
+            else:
+                await chatwoot.change_typing_status(conversation_id, False)
+                response = await chatwoot.create_new_message(conversation_id,
+                                                             "Нет доступных источников"
+                                                             )
+
+

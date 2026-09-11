@@ -1,10 +1,9 @@
 from dotenv import load_dotenv
 from fastapi import FastAPI
 import uvicorn
-from starlette.middleware.cors import CORSMiddleware
 
 from src.auth.router import router as auth_router
-from src.webhook import router as webhook_router
+from src.webhook.router import router as webhook_router
 from src.permission.router import router as permission_router
 
 app = FastAPI()
