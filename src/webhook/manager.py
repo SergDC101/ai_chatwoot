@@ -30,19 +30,26 @@ async def webhook_handler(body: dict):
                                                 conversation_id,
                                                 await chatwoot.get_history(conversation_id, 10))
                 logger.info(answer)
-                await chatwoot.change_typing_status(conversation_id, False)
-                if not answer['need_operator']:
-                    response = await chatwoot.create_new_message(conversation_id,
-                                                                 answer['text']
-                                                                 )
-                else:
-                    response = await chatwoot.create_new_message(conversation_id,
-                                                                 "Перевожу на оператора(типа)"
-                                                                 )
+
             else:
                 await chatwoot.change_typing_status(conversation_id, False)
                 response = await chatwoot.create_new_message(conversation_id,
                                                              "Нет доступных источников"
                                                              )
 
+async def rabbitmq_handler(body: dict):
+    conversation_id = body['answer']['data']['conversation_id']
+    answer = body['answer']['answer']
+    await chatwoot.change_typing_status(conversation_id, False)
+
+    # if not answer['need_operator']:
+    response = await chatwoot.create_new_message(conversation_id,
+                                                 answer
+                                                 )
+
+    print(response)
+    # else:
+    #     response = await chatwoot.create_new_message(conversation_id,
+    #                                                  "Перевожу на оператора(типа)"
+    #                                                  )
 

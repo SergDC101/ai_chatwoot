@@ -3,10 +3,11 @@ from fastapi import FastAPI
 import uvicorn
 
 from src.auth.router import router as auth_router
+from src.handlers import lifespan
 from src.webhook.router import router as webhook_router
 from src.permission.router import router as permission_router
 
-app = FastAPI()
+app = FastAPI(lifespan=lifespan)
 
 load_dotenv()
 

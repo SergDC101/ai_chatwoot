@@ -24,11 +24,4 @@ class WorkstationAPI:
         print(response.text)
         data = response.json()
 
-        result = {
-            "text": data.get("answer", ""),
-            "conversation_id": data['data']['conversation_id'],
-            "need_operator": data['data'].get("need_operator", False)
-        }
-
-
-        return result
+        return data

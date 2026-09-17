@@ -1,4 +1,5 @@
 import os
+from enum import Enum
 
 from dotenv import load_dotenv
 from pydantic.v1 import BaseSettings
@@ -13,6 +14,28 @@ CHATWOOT_BOT_ID = os.getenv("CHATWOOT_BOT_ID")
 
 AI_WORKSTATION_URL = os.getenv("AI_WORKSTATION_URL")
 AI_WORKSTATION_TOKEN = os.getenv("AI_WORKSTATION_TOKEN")
+
+RABBITMQ_HOST= os.getenv("RABBITMQ_HOST")
+RABBITMQ_PORT= os.getenv("RABBITMQ_PORT")
+RABBITMQ_USERNAME = os.getenv("RABBITMQ_USERNAME")
+RABBITMQ_PASSWORD = os.getenv("RABBITMQ_PASSWORD")
+
+class QueueName(str, Enum):
+    """Зарегламентированные названия очередей"""
+    AI_TO_CLIENT = "ai_to_client"      # ответы от ИИ к клиенту
+
+# Настройки очередей
+QUEUE_CONFIG = {
+    QueueName.AI_TO_CLIENT: {
+        "durable": True,
+        "arguments": {
+            "x-message-ttl": 3600000,
+            "x-max-length": 100000,
+            "x-dead-letter-exchange": "dlx",
+            "x-dead-letter-routing-key": "ai_to_client_dead",
+        }
+    }
+}
 
 class Settings(BaseSettings):
     DB_HOST: str

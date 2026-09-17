@@ -16,3 +16,4 @@ bcrypt
 argon2-cffi
 python-multipart
 passlib
+aio-pika
