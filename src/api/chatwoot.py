@@ -54,10 +54,14 @@ class ChatWootAPI:
     async def get_token(self, inbox_id: int):
         url = f"{self.url}/accounts/{self.account_id}/inboxes/{inbox_id}"
         headers = {"api_access_token": self.token}
-
         response = requests.get(url=url, headers=headers)
 
-        return response.json()['website_token']
+        data = response.json()
+        return {
+            "token_value": data['website_token'],
+            "inbox_name": data['name'],
+            "inbox_id": inbox_id
+        }
 
     async def change_typing_status(self, conversation_id: int, status: bool):
         url = f"{self.url}/accounts/{self.account_id}/conversations/{conversation_id}/toggle_typing_status"

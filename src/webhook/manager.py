@@ -22,6 +22,7 @@ async def webhook_handler(body: dict):
             logger.info("Обработка запроса dialog_id: " + dialog_id)
             await chatwoot.change_typing_status(conversation_id, True)
             pub_token = await chatwoot.get_token(body['inbox']['id'])
+            print(pub_token)
             token = get_tokens(db, pub_token)
 
             if len(token) > 0:

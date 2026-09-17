@@ -12,11 +12,12 @@ from src.permission.models import Chatwoot, Workstation, TokenRelation
 from src.permission.schemas import WorkstationInDB, TokenWorkstationsResponse
 
 
-def get_tokens(db: Session, chatwoot_token: str):
+def get_tokens(db: Session, pub_token: dict):
     """Получить все токены и доступные им агенты"""
     # Ищем конкретный токен по значению
-    token = db.query(Chatwoot).filter(Chatwoot.token == chatwoot_token).first()
+    token = db.query(Chatwoot).filter(Chatwoot.token == pub_token['token_value']).first()
     if not token:
+        add_chatwoot_token(db, pub_token['token_value'], pub_token['inbox_id'], pub_token['inbox_name'])
         return []
 
     # Получаем uuid агента
