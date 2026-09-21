@@ -33,19 +33,24 @@ def get_tokens(db: Session, pub_token: dict):
     return workstation
 
 
-def get_chatwoot_token(db: Session,
-                       chatwoot_token: str = None) -> List[TokenWorkstationsResponse]:
+
+
+def get_chatwoot_token(
+    db: Session,
+    chatwoot_token: str = None,
+) -> List[TokenWorkstationsResponse]:
     """Получить все токены и доступные им агенты"""
     if not chatwoot_token:
         tokens = db.query(Chatwoot).all()
 
-        # Формируем список всех токенов с их доступными агентами
         all_tokens_data = []
         for token in tokens:
-            workstations = (db.query(Workstation.id, Workstation.external_token, Workstation.created_at)
-                            .join(Workstation.token_relations)
-                            .filter(TokenRelation.chatwoot_id == token.id)
-                            .all())
+            workstations = (
+                db.query(Workstation.id, Workstation.external_token, Workstation.created_at)
+                .join(Workstation.token_relations)
+                .filter(TokenRelation.chatwoot_id == token.id)
+                .all()
+            )
 
             workstation = [
                 {'id': ws[0], 'external_token': ws[1], 'created_at': ws[2]}
@@ -54,7 +59,8 @@ def get_chatwoot_token(db: Session,
 
             all_tokens_data.append({
                 'token_chatwoot': token.token,
-                'available_workstations': workstation
+                'name': token.name,
+                'available_workstations': workstation,
             })
 
         return all_tokens_data
@@ -67,19 +73,22 @@ def get_chatwoot_token(db: Session,
             detail=f"Токен '{chatwoot_token}' не найден."
         )
 
-    # Получаем id агента
-    workstations = (db.query(Workstation.id, Workstation.external_token, Workstation.created_at)
-                    .join(Workstation.token_relations)
-                    .filter(TokenRelation.chatwoot_id == token.id)
-                    .all())
+    workstations = (
+        db.query(Workstation.id, Workstation.external_token, Workstation.created_at)
+        .join(Workstation.token_relations)
+        .filter(TokenRelation.chatwoot_id == token.id)
+        .all()
+    )
 
     workstation = [
         {'id': ws[0], 'external_token': ws[1], 'created_at': ws[2]}
         for ws in workstations
     ]
+
     return [TokenWorkstationsResponse(
         token_chatwoot=token.token,
-        available_workstations=workstation
+        name=token.name,
+        available_workstations=workstation,
     )]
 
 

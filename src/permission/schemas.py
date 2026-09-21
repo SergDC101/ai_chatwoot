@@ -41,6 +41,7 @@ class AvailableWorkstation(BaseModel):
 
 class TokenWorkstationsResponse(BaseModel):
     token_chatwoot: str
+    name: str
     available_workstations: List[AvailableWorkstation]
 
     class Config:

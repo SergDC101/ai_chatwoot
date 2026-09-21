@@ -28,11 +28,11 @@ router = APIRouter()
 
 @router.get("/chatwoot/", tags=["Chatwoot"])
 def get_chatwoot(
-        token_value: str = Query(None),
+        # token_value: str,
         db: Session = Depends(get_db),
-        current_user: User = Depends(get_current_user)
+        # current_user: User = Depends(get_current_user)
 ) -> List[TokenWorkstationsResponse]:
-    return get_chatwoot_token(db, token_value)
+    return get_chatwoot_token(db, None)
 
 
 @router.post("/chatwoot/", tags=["Chatwoot"])
@@ -41,7 +41,7 @@ def add_chatwoot(
         inbox_id: int,
         inbox_name: str,
         db: Session = Depends(get_db),
-        current_user: User = Depends(get_current_user)
+        # current_user: User = Depends(get_current_user)
 ) -> TokenResponse:
     return add_chatwoot_token(db, token_value, inbox_id, inbox_name)
 
@@ -50,7 +50,7 @@ def add_chatwoot(
 def remove_chatwoot(
         token_value: str,
         db: Session = Depends(get_db),
-        current_user: User = Depends(get_current_user)
+        # current_user: User = Depends(get_current_user)
 ):
     return delete_chatwoot_token(db, token_value)
 
@@ -59,7 +59,7 @@ def remove_chatwoot(
 def get_workstation(
         external_token: Optional[UUID] = Query(None, description="UUID рабочей станции"),
         db: Session = Depends(get_db),
-        current_user: User = Depends(get_current_user)
+        # current_user: User = Depends(get_current_user)
 ) -> List[WorkstationInDB]:
     return get_workstation_token(db, str(external_token) if external_token else None)
 
@@ -68,7 +68,7 @@ def get_workstation(
 def add_workstation(
         external_token: Optional[UUID] = None,
         db: Session = Depends(get_db),
-        current_user: User = Depends(get_current_user)
+        # current_user: User = Depends(get_current_user)
 ) -> dict:
     """
     Создать новую рабочую станцию.
@@ -81,7 +81,7 @@ def add_workstation(
 def remove_workstation(
         external_token: UUID = Query(..., description="UUID рабочей станции"),
         db: Session = Depends(get_db),
-        current_user: User = Depends(get_current_user)
+        # current_user: User = Depends(get_current_user)
 ):
     return delete_workstation_token(db, str(external_token))
 
@@ -91,7 +91,7 @@ def add_relations(
         token_value: str,
         source_uuid: List[UUID],
         db: Session = Depends(get_db),
-        current_user: User = Depends(get_current_user)
+        # current_user: User = Depends(get_current_user)
 ):
     return assign_sources_to_token(token_value, source_uuid, db)
 
