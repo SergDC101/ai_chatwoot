@@ -15,7 +15,7 @@ from src.permission.manager import (
     delete_sources_to_token,
     get_workstation_token,
     delete_chatwoot_token,
-    delete_workstation_token,
+    delete_workstation_token, get_chatwoot_by_external_token,
 )
 from src.permission.schemas import (
     TokenResponse,
@@ -28,12 +28,19 @@ router = APIRouter()
 
 @router.get("/chatwoot/", tags=["Chatwoot"])
 def get_chatwoot(
-        # token_value: str,
+        token_value: Optional[str] = None,
         db: Session = Depends(get_db),
         # current_user: User = Depends(get_current_user)
 ) -> List[TokenWorkstationsResponse]:
-    return get_chatwoot_token(db, None)
+    return get_chatwoot_token(db, token_value)
 
+@router.get("/chatwoot/external/{external_token}", tags=["Chatwoot"])
+def get_by_external_token(
+        external_token: Optional[str] = None,
+        db: Session = Depends(get_db),
+        # current_user: User = Depends(get_current_user)
+) -> List[TokenWorkstationsResponse]:
+    return get_chatwoot_by_external_token(db, external_token)
 
 @router.post("/chatwoot/", tags=["Chatwoot"])
 def add_chatwoot(
@@ -101,6 +108,6 @@ def delete_relations(
         token_value: str,
         source_uuid: UUID,
         db: Session = Depends(get_db),
-        current_user: User = Depends(get_current_user)
+        # current_user: User = Depends(get_current_user)
 ):
     return delete_sources_to_token(token_value, source_uuid, db)

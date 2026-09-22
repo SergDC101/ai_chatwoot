@@ -32,7 +32,53 @@ def get_tokens(db: Session, pub_token: dict):
     ]
     return workstation
 
+def get_chatwoot_by_external_token(
+    db: Session,
+    external_token: str,
+) -> List[TokenWorkstationsResponse]:
+    """Получить все токены Chatwoot, доступные рабочей станции по external_token"""
 
+    # Ищем рабочую станцию по external_token
+    workstation = (
+        db.query(Workstation)
+        .filter(Workstation.external_token == external_token)
+        .first()
+    )
+    if not workstation:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Рабочая станция с токеном '{external_token}' не найдена."
+        )
+
+    # Получаем все Chatwoot, связанные с этой рабочей станцией
+    chatwoots = (
+        db.query(Chatwoot)
+        .join(TokenRelation, TokenRelation.chatwoot_id == Chatwoot.id)
+        .filter(TokenRelation.workstation_id == workstation.id)
+        .all()
+    )
+
+    result = []
+    for chatwoot in chatwoots:
+        workstations = (
+            db.query(Workstation.id, Workstation.external_token, Workstation.created_at)
+            .join(Workstation.token_relations)
+            .filter(TokenRelation.chatwoot_id == chatwoot.id)
+            .all()
+        )
+
+        workstation_list = [
+            {'id': ws[0], 'external_token': ws[1], 'created_at': ws[2]}
+            for ws in workstations
+        ]
+
+        result.append(TokenWorkstationsResponse(
+            token_chatwoot=chatwoot.token,
+            name=chatwoot.name,
+            available_workstations=workstation_list,
+        ))
+
+    return result
 
 
 def get_chatwoot_token(
