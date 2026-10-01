@@ -1,26 +1,21 @@
-import asyncio
-import os
 from loguru import logger
 import requests
-from dotenv import load_dotenv
+
+from src.config import CHATWOOT_URL, CHATWOOT_TOKEN, CHATWOOT_ACCOUNT_ID, CHATWOOT_BOT_ID
 
 
 class ChatWootAPI:
 
-    def __init__(self, url, token, account_id, bot_id):
-        self.url = url
-        self.token = token
-        self.account_id = account_id
-        self.bot_id = bot_id
+    def __init__(self):
+        self.url = CHATWOOT_URL
+        self.token = CHATWOOT_TOKEN
+        self.account_id = CHATWOOT_ACCOUNT_ID
+        self.bot_id = CHATWOOT_BOT_ID
 
-    async def create_new_message(self, conversation_id: int, message: str, content_type: str, items: list = None):
+    async def create_new_message(self, conversation_id: int, message: str):
         url = f"{self.url}/accounts/{self.account_id}/conversations/{conversation_id}/messages"
         data = {
             "content": message,
-            "content_type": content_type,
-            "content_attributes": {
-                "items": items
-            }
         }
         print(data)
         headers = {"api_access_token": self.token}
@@ -36,27 +31,15 @@ class ChatWootAPI:
         response = requests.get(url=url, headers=headers)
 
         chat_history = response.json()
-        client_id = chat_history['meta']['contact']['id']
-        bot_id = self.bot_id
-
         history = []
 
         for message in chat_history['payload']:
             if message["message_type"] == 0:
-                text = message["content"]
-                history.append(f"Клиент: '{text}'")
+                history.append({"role": "user", "content": message["content"]})
             elif message["message_type"] == 1:
-                text = message["content"]
-                history.append(f"ИИ-ассистент: '{text}'")
+                history.append({"role": "assistant", "content": message["content"]})
 
-        history = history[-limit:]
-
-        output_string = ""
-        for dialog in history:
-            output_string += dialog + "\n"
-
-        logger.info(f"История диалога: {output_string}")
-        return output_string
+        return history[-limit:]
 
     async def start_operator(self, conversation_id: int, assignee_id: int = 18):
         url = f"{self.url}/accounts/{self.account_id}/conversations/{conversation_id}/assignments"
@@ -71,10 +54,14 @@ class ChatWootAPI:
     async def get_token(self, inbox_id: int):
         url = f"{self.url}/accounts/{self.account_id}/inboxes/{inbox_id}"
         headers = {"api_access_token": self.token}
-
         response = requests.get(url=url, headers=headers)
 
-        return response.json()['website_token']
+        data = response.json()
+        return {
+            "token_value": data['website_token'],
+            "inbox_name": data['name'],
+            "inbox_id": inbox_id
+        }
 
     async def change_typing_status(self, conversation_id: int, status: bool):
         url = f"{self.url}/accounts/{self.account_id}/conversations/{conversation_id}/toggle_typing_status"
@@ -87,15 +74,3 @@ class ChatWootAPI:
 
         return response.status_code
 
-
-async def main():
-    chatwoot = ChatWootAPI(url=os.getenv("CHATWOOT_URL"),
-                           token=os.getenv("CHATWOOT_TOKEN"),
-                           account_id=os.getenv("CHATWOOT_ACCOUNT_ID"),
-                           bot_id=os.getenv("CHATWOOT_BOT_ID"))
-    result = await chatwoot.create_new_message(61, "Где мои кнопки?")
-    print(result)
-
-
-if __name__ == '__main__':
-    asyncio.run(main())

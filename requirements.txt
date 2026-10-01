@@ -1,4 +1,5 @@
 python-dotenv
+alembic
 fastapi
 dotenv
 pydantic
@@ -10,7 +11,9 @@ sqlalchemy
 pymysql
 cryptography
 passlib[argon2]
+python-jose[cryptography]
+bcrypt
 argon2-cffi
 python-multipart
-jose
 passlib
+aio-pika

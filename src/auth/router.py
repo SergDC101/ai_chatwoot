@@ -7,7 +7,7 @@ from starlette import status
 
 from src.auth.manager import create_access_token, get_current_user, ACCESS_TOKEN_EXPIRE_MINUTES, authenticate_user
 from src.auth.models import User
-from src.auth.schemas import UserResponse, Token, UserLogin
+from src.auth.schemas import Token
 from src.database import get_db
 
 router = APIRouter(tags=["Авторизация"])

@@ -1,0 +1,30 @@
+stages:
+  - build
+
+Сброка образа:
+  stage: build
+  only:
+    refs:
+      - main
+  tags:
+    - CALL_CENTER_WORKER
+  script:
+    - docker rm -f ai_chatwoot
+    - docker rmi -f ai_chatwoot_img
+    - docker build -t ai_chatwoot_img .
+    - docker run 
+        -itd 
+        -p 3002:3002 
+        --name ai_chatwoot 
+        --restart=always
+        -e CHATWOOT_URL=$CHATWOOT_URL
+        -e CHATWOOT_TOKEN=$CHATWOOT_TOKEN
+        -e CHATWOOT_ACCOUNT_ID=$CHATWOOT_ACCOUNT_ID
+        -e CHATWOOT_BOT_ID=$CHATWOOT_BOT_ID
+        -e DB_HOST=$DB_HOST
+        -e DB_PORT=$DB_PORT
+        -e DB_NAME=$DB_NAME
+        -e DB_USER=$DB_USER
+        -e DB_PASSWORD=$DB_PASSWORD
+        -e SECRET_KEY=$SECRET_KEY
+        ai_chatwoot_img

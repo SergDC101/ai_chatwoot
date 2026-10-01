@@ -1,50 +1,28 @@
 import asyncio
-
+from typing import Dict, Any, List
 import requests
 
-
-async def auth(login: str, password: str) -> str:
-    pass
+from src.config import AI_WORKSTATION_URL, AI_WORKSTATION_TOKEN, RABBITMQ_QUEUE_REPLY
 
 
-async def request_ai(message: str, token: str):
-    url = "http://192.168.100.118:8000/api/cabinet/ai-chat"
-    json = {
-        "department_id": 8,
-        "message": message
-    }
-    headers = {"authorization": "Bearer 3|yPxH7QyjpmgVjn0fzGef7GArPPkeb6fpJZTlFBlp5ec38faa"}
+class WorkstationAPI:
 
-    response = requests.post(url=url, json=json, headers=headers)
-    data = response.json()['reply']
+    def __init__(self):
+        self.url = AI_WORKSTATION_URL
+        self.token = AI_WORKSTATION_TOKEN
 
-    result = {
-        "text": data.get("text", ""),
-        "need_operator": data.get("need_operator", False)
-    }
+    async def send_message(self, message: str, external_token: str, conversation_id : int, history:List[dict] = None):
+        response = requests.post(url=f"{self.url}/generate/answer",
+                                 json={
+                                      "external_token": external_token,
+                                      "question": message,
+                                      "history": history if history is not None else None,
+                                      "data": {
+                                        "conversation_id": conversation_id
+                                      },
+                                     "reply_to": RABBITMQ_QUEUE_REPLY
+                                    })
+        print(response.text)
+        data = response.json()
 
-    variables = data.get("variables", [])
-
-    if variables and len(variables) > 0:
-        result["content_type"] = "input_select"
-
-        # Формируем items
-        items = []
-        for index, variable in enumerate(variables):
-            items.append({
-                "title": variable,
-                "value": str(index)  # или f"option_{index}", можно настроить
-            })
-
-        result["items"] = items
-    else:
-        result["content_type"] = "text"
-        result["items"] = None
-
-    print(result)
-
-    return result
-
-
-if __name__ == '__main__':
-    asyncio.run(request_ai("что такое распредели?", "rest"))
+        return data
