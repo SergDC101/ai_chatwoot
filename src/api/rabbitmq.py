@@ -1,9 +1,7 @@
-# rabbitmq.py
 import json
 import asyncio
 import logging
 from typing import Optional, Dict, Any, Callable, Awaitable
-from enum import Enum
 
 import aio_pika
 from aio_pika import Message, DeliveryMode, ExchangeType
@@ -14,7 +12,7 @@ from aio_pika.abc import (
     AbstractIncomingMessage,
 )
 
-from src.config import QueueName, QUEUE_CONFIG, RABBITMQ_USERNAME, RABBITMQ_PASSWORD, RABBITMQ_HOST, RABBITMQ_PORT
+from src.config import RABBITMQ_USERNAME, RABBITMQ_PASSWORD, RABBITMQ_HOST, RABBITMQ_PORT, QueueName, QUEUE_CONFIG
 
 logger = logging.getLogger(__name__)
 
@@ -176,6 +174,41 @@ class RabbitMQManager:
             logger.error(f"Ошибка отправки в '{queue_name}': {e}")
             return False
 
+    async def publish_raw(
+            self,
+            routing_key: str,
+            message: Dict[str, Any],
+            correlation_id: Optional[str] = None,
+            reply_to: Optional[str] = None,
+            headers: Optional[Dict[str, Any]] = None,
+    ) -> bool:
+        """
+        Публикация по произвольному routing_key (например, в очередь ответов клиента).
+        Не требует, чтобы очередь была зарегистрирована в self._queues.
+        """
+        await self._ensure_connection()
+
+        try:
+            body = json.dumps(message, ensure_ascii=False, default=str).encode("utf-8")
+
+            msg = Message(
+                body=body,
+                delivery_mode=DeliveryMode.PERSISTENT,
+                correlation_id=correlation_id,
+                reply_to=reply_to,
+                headers=headers or {},
+                content_type="application/json",
+                content_encoding="utf-8",
+            )
+
+            await self._channel.default_exchange.publish(msg, routing_key=routing_key)
+            logger.debug("Сообщение отправлено напрямую в '%s'", routing_key)
+            return True
+        except Exception as e:
+            logger.error("Ошибка publish_raw в '%s': %s", routing_key, e)
+            return False
+
+
     # ==================== АВТО-ОПРОС ====================
 
     async def start_polling(
@@ -325,33 +358,5 @@ class RabbitMQManager:
             logger.error(f"Ошибка получения из '{queue_name}': {e}")
             raise
 
-    # ==================== УТИЛИТЫ ====================
 
-    async def get_queue_size(self, queue_name: str) -> int:
-        """Получить размер очереди"""
-        await self._ensure_connection()
 
-        if queue_name not in self._queues:
-            raise ValueError(f"Очередь '{queue_name}' не зарегистрирована")
-
-        result = await self._channel.declare_queue(
-            queue_name,
-            passive=True,
-            durable=True,
-        )
-        return result.declaration_result.message_count
-
-    async def purge_queue(self, queue_name: str) -> int:
-        """Очистить очередь"""
-        await self._ensure_connection()
-
-        if queue_name not in self._queues:
-            raise ValueError(f"Очередь '{queue_name}' не зарегистрирована")
-
-        result = await self._queues[queue_name].purge()
-        logger.warning(f"Очередь '{queue_name}' очищена, удалено: {result}")
-        return result
-
-    def is_polling(self, queue_name: str) -> bool:
-        """Проверка, запущен ли polling для очереди"""
-        return queue_name in self._poll_tasks and not self._poll_tasks[queue_name].done()

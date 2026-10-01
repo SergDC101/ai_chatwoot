@@ -29,7 +29,7 @@ async def webhook_handler(body: dict):
                 answer = await workstation.send_message(message,
                                                 token[0]['external_token'],
                                                 conversation_id,
-                                                await chatwoot.get_history(conversation_id, 10))
+                                                await chatwoot.get_history(conversation_id, 30))
                 logger.info(answer)
 
             else:
@@ -48,7 +48,8 @@ async def rabbitmq_handler(body: dict):
                                                  answer
                                                  )
 
-    print(response)
+    # print(body)
+
     # else:
     #     response = await chatwoot.create_new_message(conversation_id,
     #                                                  "Перевожу на оператора(типа)"

@@ -19,14 +19,16 @@ RABBITMQ_HOST= os.getenv("RABBITMQ_HOST")
 RABBITMQ_PORT= os.getenv("RABBITMQ_PORT")
 RABBITMQ_USERNAME = os.getenv("RABBITMQ_USERNAME")
 RABBITMQ_PASSWORD = os.getenv("RABBITMQ_PASSWORD")
+RABBITMQ_QUEUE_REPLY = os.getenv("RABBITMQ_QUEUE_REPLY")
 
 class QueueName(str, Enum):
     """Зарегламентированные названия очередей"""
-    AI_TO_CLIENT = "ai_to_client"      # ответы от ИИ к клиенту
+    QUEUE_REPLY = RABBITMQ_QUEUE_REPLY
+
 
 # Настройки очередей
 QUEUE_CONFIG = {
-    QueueName.AI_TO_CLIENT: {
+    QueueName.QUEUE_REPLY: {
         "durable": True,
         "arguments": {
             "x-message-ttl": 3600000,

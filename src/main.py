@@ -7,7 +7,7 @@ from src.handlers import lifespan
 from src.webhook.router import router as webhook_router
 from src.permission.router import router as permission_router
 
-app = FastAPI(lifespan=lifespan)
+app = FastAPI(title="Ai Chatwoot", lifespan=lifespan)
 
 load_dotenv()
 

@@ -2,7 +2,7 @@ import asyncio
 from typing import Dict, Any, List
 import requests
 
-from src.config import AI_WORKSTATION_URL, AI_WORKSTATION_TOKEN
+from src.config import AI_WORKSTATION_URL, AI_WORKSTATION_TOKEN, RABBITMQ_QUEUE_REPLY
 
 
 class WorkstationAPI:
@@ -19,7 +19,8 @@ class WorkstationAPI:
                                       "history": history if history is not None else None,
                                       "data": {
                                         "conversation_id": conversation_id
-                                      }
+                                      },
+                                     "reply_to": RABBITMQ_QUEUE_REPLY
                                     })
         print(response.text)
         data = response.json()

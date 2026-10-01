@@ -24,7 +24,7 @@ async def lifespan(app: FastAPI):
     await rabbitmq.connect()
 
     await rabbitmq.start_polling(
-        queue_name=QueueName.AI_TO_CLIENT.value,
+        queue_name=QueueName.QUEUE_REPLY.value,
         callback=handle_ai_to_client,
     )
 
