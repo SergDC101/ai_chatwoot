@@ -1,9 +1,11 @@
+import asyncio
+
 from sqlalchemy import text
 
 from src.database import get_db
 
 
-def add_user_data():
+async def add_user_data():
     """Вставка пользователя admin"""
     for session in get_db():
         try:
@@ -25,3 +27,9 @@ def add_user_data():
             raise
         finally:
             session.close()
+
+async def main():
+    await add_user_data()
+
+if __name__ == '__main__':
+    asyncio.run(main())
