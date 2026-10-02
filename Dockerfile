@@ -8,8 +8,9 @@ COPY requirements.txt .
 
 RUN pip install -r requirements.txt
 
-COPY src src
+COPY . .
 
-ENTRYPOINT ["gunicorn", "src.main:app", "--workers", "1", "--worker-class", "uvicorn.workers.UvicornWorker",  "--bind", "0.0.0.0:3002"]
+RUN chmod a+x ./docker/app.sh
+
 
 
