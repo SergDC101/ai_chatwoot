@@ -1,4 +1,5 @@
 import logging
+import uuid
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
@@ -16,7 +17,6 @@ async def handle_ai_to_client(body: dict, message):
     """Обработка ответов от ИИ (например, для WebSocket)"""
     print(f"Получено от ИИ: {body}")
     await rabbitmq_handler(body)
-
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
