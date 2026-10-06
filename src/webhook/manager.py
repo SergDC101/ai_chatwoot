@@ -24,7 +24,7 @@ async def webhook_handler(body: dict):
             pub_token = await chatwoot.get_token(body['inbox']['id'])
             print(pub_token)
             token = get_tokens(db, pub_token)
-
+            print(token)
             if len(token) > 0:
                 answer = await workstation.send_message(message,
                                                 token[0]['external_token'],
