@@ -37,6 +37,7 @@ async def webhook_handler(body: dict):
                                                         )
                 logger.info(answer)
 
+
             else:
                 await chatwoot.change_typing_status(conversation_id, False)
                 response = await chatwoot.create_new_message(conversation_id,

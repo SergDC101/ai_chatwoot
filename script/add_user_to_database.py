@@ -16,7 +16,7 @@ async def add_user_data():
                         'admin',
                         '$argon2id$v=19$m=65536,t=3,p=4$ZKz13ntPKeU8B+D8fw8hJA$vaEKOSUcdHJ/Oc7owO9G3oOkMf57jyUYY/1zhiJ5+oo'
                     )
-                    ON DUPLICATE KEY UPDATE username = username
+                    ON CONFLICT (username) DO NOTHING
                 """)
             )
             session.commit()

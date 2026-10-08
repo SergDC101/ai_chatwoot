@@ -26,7 +26,8 @@ class WorkstationAPI:
                                       "history": history if history is not None else None,
                                       "data": data,
                                      "reply_to": RABBITMQ_QUEUE_REPLY
-                                    })
+                                    },
+                                 headers={"Authorization": self.token})
         print(response.text)
         data = response.json()
 
